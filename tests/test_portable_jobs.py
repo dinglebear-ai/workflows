@@ -61,3 +61,33 @@ class PortableJobs(unittest.TestCase):
         self.assertEqual(sum("npm publish " in step.get("run", "") for step in steps), 1)
         self.assertIn("npm view", steps[-1]["run"])
         self.assertNotIn("npm publish", steps[-1]["run"])
+
+    def test_updated_action_consumers_keep_existing_contracts(self):
+        def action_step(filename, action):
+            return next(step for step in job(filename)["steps"]
+                        if step.get("uses", "").startswith(action + "@"))
+
+        for filename in ("fast-pnpm.yml", "hosted-web-release.yml", "pages-deploy.yml"):
+            with self.subTest(workflow=filename):
+                setup = action_step(filename, "pnpm/action-setup")
+                self.assertEqual(setup["with"]["version"], "${{ inputs.pnpm-version }}")
+                self.assertIs(setup["with"]["run_install"], False)
+                self.assertTrue(any(step.get("name") == "Locked install"
+                                    for step in job(filename)["steps"]))
+
+        java = action_step("hosted-android-release.yml", "actions/setup-java")
+        self.assertEqual(java["with"]["distribution"], "temurin")
+        self.assertEqual(java["with"]["java-version"], "${{ inputs.java-version }}")
+        # setup-java 6.3 no longer registers diagnostics by default.
+        self.assertIs(java["with"]["problem-matcher"], True)
+
+        pages = action_step("pages-deploy.yml", "actions/upload-pages-artifact")
+        self.assertEqual(pages["with"]["path"], "${{ inputs.artifact-path }}")
+
+        for filename in ("hosted-ci-images-release.yml", "hosted-container-release.yml"):
+            with self.subTest(workflow=filename):
+                scan = action_step(filename, "aquasecurity/trivy-action")
+                self.assertIn("@${{ steps.build.outputs.digest }}", scan["with"]["image-ref"])
+                self.assertEqual(scan["with"]["severity"], "CRITICAL,HIGH")
+                self.assertIs(scan["with"]["ignore-unfixed"], True)
+                self.assertEqual(scan["with"]["exit-code"], "1")
