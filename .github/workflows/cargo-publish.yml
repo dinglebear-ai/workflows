@@ -8,7 +8,7 @@ on:
         required: true
       toolchain:
         type: string
-        default: "1.97.1"
+        default: "1.99.1"
       package:
         type: string
         required: true

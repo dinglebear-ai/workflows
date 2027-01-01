@@ -31,7 +31,7 @@ class FleetContractTests(unittest.TestCase):
         (repo / "docs").mkdir()
         (repo / "src/main.rs").write_text("//! Test crate.\nfn main() {}\n")
         (repo / "rust-toolchain.toml").write_text(
-            '[toolchain]\nchannel = "1.97.1"\ncomponents = ["rustfmt", "clippy"]\n'
+            '[toolchain]\nchannel = "1.99.1"\ncomponents = ["rustfmt", "clippy"]\n'
         )
         (repo / "Cargo.toml").write_text(
             textwrap.dedent(
@@ -111,6 +111,14 @@ class FleetContractTests(unittest.TestCase):
         result = self.run_check(self.make_rust_repo())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("fleet contract valid", result.stdout)
+
+    def test_previous_rust_pin_is_rejected(self) -> None:
+        repo = self.make_rust_repo()
+        pin = repo / "rust-toolchain.toml"
+        pin.write_text(pin.read_text().replace("1.99.1", "1.97.1"))
+        result = self.run_check(repo)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("toolchain-pinned", result.stdout + result.stderr)
 
     def test_reports_independent_contract_violations(self) -> None:
         repo = self.make_rust_repo()

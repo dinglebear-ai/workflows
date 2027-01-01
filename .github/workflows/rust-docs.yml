@@ -5,7 +5,7 @@ on:
     inputs:
       toolchain:
         type: string
-        default: "1.97.1"
+        default: "1.99.1"
       working-directory:
         type: string
         default: "."

@@ -25,7 +25,7 @@ profiles enforce:
 
 The Rust profile additionally enforces:
 
-- Rust 1.97.1 with Rustfmt and Clippy;
+- Rust 1.99.1 with Rustfmt and Clippy;
 - edition 2024 for every package;
 - workspace lint inheritance and the phase-zero rustdoc correctness floor;
 - exact `rmcp`, `rmcp-macros`, and `schemars` pins matching `Cargo.lock`;
