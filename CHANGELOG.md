@@ -1,11 +1,25 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2027-01-01)
+
+### Added
+
+- Reusable Apple Silicon CLI packaging, Claude and Codex plugin checks, and Rust coverage floors.
+- MCP Registry publication with DNS verification and npm package visibility checks.
+- Explicit arm64 contracts and runner pool acceptance jobs.
+
+### Fixed
+
+- Use the correct Python wheel architectures and wait for npm propagation.
+- Detect required checks that could be silently skipped. Recognize the Rust 1.99 rustdoc lint name.
 
 
 ### Changed
 
+- Align Rust builds on 1.99.1 and Kache 2.6.1. Keep remote cache writes on trusted builds.
+
 - Relicense Dinglebear-owned original work under AGPL-3.0-only and document separate commercial licensing; third-party material retains its original terms.
+
 ### Documentation
 
 * document the MinIO-only Kache remote, isolated local L1 stores, and retired
