@@ -1,10 +1,10 @@
 [package]
-# Kache 0.28.1 sync matches Cargo package names against rustc crate names.
+# Kache 2.6.1 sync matches Cargo package names against rustc crate names.
 # Use underscores so the workspace-scoped upload filter matches this fixture.
 name = "kache_hosted_canary"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.97.1"
+rust-version = "1.99.1"
 publish = false
 
 [profile.release]

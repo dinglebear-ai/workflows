@@ -5,7 +5,7 @@ on:
     inputs:
       toolchain:
         type: string
-        default: "1.97.1"
+        default: "1.99.1"
       working-directory:
         type: string
         default: "."
@@ -36,8 +36,8 @@ on:
         type: string
         default: fast-rust
     # Retained as optional compatibility inputs for immutable callers pinned
-    # to older workflow SHAs. Private runner-farm jobs use the NFS remote and
-    # do not consume S3 credentials.
+    # to older workflow SHAs. The caller action manages trusted runner access;
+    # these credentials are not passed to pull request steps.
     secrets:
       KACHE_S3_ACCESS_KEY:
         required: false
@@ -68,6 +68,7 @@ jobs:
           toolchain: ${{ inputs.toolchain }}
           components: rustfmt, clippy
           enable-cache: "true"
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
         if: inputs.uv-version != ''
         with:

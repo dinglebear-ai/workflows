@@ -160,7 +160,7 @@ class WorkflowLibraryTests(unittest.TestCase):
     def test_kache_action_uses_shard_capable_pin(self) -> None:
         pinned = (
             "kunobi-ninja/kache-action"
-            "@ad7317540dcdd71c904f7a60a87b620a0c0e67ed"
+            "@66f8e9fa2c4dc1d4e3e1b2018a2cd8161ae41288"
         )
         for workflow_name in (
             "hosted-incus-image.yml",
@@ -187,7 +187,7 @@ class WorkflowLibraryTests(unittest.TestCase):
         self.assertEqual(workflow["on"]["push"]["branches"], ["main"])
         self.assertNotIn("schedule", workflow["on"])
         self.assertIn("github.run_id", workflow["env"]["CANARY_CACHE_PREFIX"])
-        self.assertIn("kache-0.28.1", workflow["env"]["CANARY_CACHE_PREFIX"])
+        self.assertIn("kache-2.6.1", workflow["env"]["CANARY_CACHE_PREFIX"])
         self.assertNotIn("secrets.", str(workflow["jobs"]["pr-build"]))
 
     def test_canary_upload_is_scoped_to_its_build_root(self) -> None:
@@ -229,6 +229,8 @@ class WorkflowLibraryTests(unittest.TestCase):
         text = path.read_text()
         self.assertIn("runs-on: ci-pool-rust", text)
         self.assertIn("uses: ./.github/actions/setup-rust-kache", text)
+        self.assertEqual(call["inputs"]["toolchain"]["default"], "1.99.1")
+        self.assertIn("s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}", text)
         self.assertIn('enable-cache: "true"', text)
         self.assertNotIn("kunobi-ninja/kache-action", text)
         self.assertNotIn("s3.tootie.tv", text)

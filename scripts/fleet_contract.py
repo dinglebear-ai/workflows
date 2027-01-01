@@ -84,12 +84,12 @@ def check_toolchain(repo: pathlib.Path) -> list[Finding]:
     data = load_toml(path)
     toolchain = data.get("toolchain", {})
     findings: list[Finding] = []
-    if toolchain.get("channel") != "1.97.1":
+    if toolchain.get("channel") != "1.99.1":
         findings.append(
             Finding(
                 "toolchain-pinned",
                 "rust-toolchain.toml",
-                'channel must equal "1.97.1"',
+                'channel must equal "1.99.1"',
             )
         )
     components = set(toolchain.get("components", []))

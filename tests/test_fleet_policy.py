@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pathlib
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -68,7 +69,7 @@ def run_policy(
         script = root / "policy.py"
         script.write_text(policy_script())
         return subprocess.run(
-            ["python3", str(script)],
+            [sys.executable, str(script)],
             cwd=root,
             env={
                 "PATH": "/usr/local/bin:/usr/bin:/bin",
