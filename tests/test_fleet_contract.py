@@ -112,6 +112,19 @@ class FleetContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("fleet contract valid", result.stdout)
 
+    def test_rustdoc_namespace_preserves_the_deny_requirement(self) -> None:
+        repo = self.make_rust_repo()
+        manifest = repo / "Cargo.toml"
+        original = manifest.read_text()
+        lint = 'missing_crate_level_docs = "deny"'
+        heading = "[workspace.lints.rustdoc]"
+        migrated = original.replace(lint, "").replace(heading, heading + "\n" + lint)
+        manifest.write_text(migrated)
+        self.assertEqual(self.run_check(repo).returncode, 0)
+        for body in (migrated, original.replace(heading, heading + "\n" + lint)):
+            manifest.write_text(body.replace(heading + "\n" + lint, heading + '\nmissing_crate_level_docs = "warn"'))
+            self.assertNotEqual(self.run_check(repo).returncode, 0)
+
     def test_previous_rust_pin_is_rejected(self) -> None:
         repo = self.make_rust_repo()
         pin = repo / "rust-toolchain.toml"
