@@ -176,7 +176,17 @@ def check_workspace_lints(repo: pathlib.Path) -> list[Finding]:
     ):
         actual = workspace_lints.get(group, {})
         for name, level in expected.items():
-            if lint_level(actual.get(name)) != level:
+            if group == "rust" and name == "missing_crate_level_docs":
+                # Rust 1.99 names this lint under rustdoc. A setting there
+                # takes precedence, including an explicit, invalid downgrade.
+                current = workspace_lints.get("rustdoc", {})
+                if name in current:
+                    actual_level = lint_level(current[name])
+                else:
+                    actual_level = lint_level(actual.get(name))
+            else:
+                actual_level = lint_level(actual.get(name))
+            if actual_level != level:
                 findings.append(
                     Finding(
                         "rustdoc-phase0",
