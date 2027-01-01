@@ -71,7 +71,10 @@ def validate() -> list[str]:
         kind = entry["kind"]
         text = path.read_text()
 
-        if path.name not in {"fleet-policy.yml", "fleet-contract.yml"} and FORBIDDEN_ARCH.search(text):
+        if path.name == "hosted-mac-cli.yml":
+            if data.get("jobs", {}).get("package", {}).get("runs-on") != "macos-15" or re.search(r"(?i)setup-qemu|linux/arm64", text):
+                errors.append(f"{path.name}: native Mac release requires the hosted Mac runner only")
+        elif path.name not in {"fleet-policy.yml", "fleet-contract.yml"} and FORBIDDEN_ARCH.search(text):
             errors.append(f"{path.name}: forbidden ARM/QEMU contract")
 
         if "permissions" not in data:

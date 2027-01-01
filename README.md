@@ -258,3 +258,14 @@ Original Dinglebear-authored portions of this project are licensed under [AGPL-3
 The hosted kache canary builds pull requests without shared cache credentials.
 Trusted main runs seed and verify remote reuse in a version-and-run-specific
 prefix, so prior key schemas cannot contaminate the probe.
+
+## Portable verification and Mac releases
+
+[Example caller](templates/callers/portable-rust-mcp.yml): replace the SHA placeholder
+with a reviewed workflows commit and edit the plugin, binary and coverage paths.
+The plugin contract checks packaging, not authentication; pass an offline smoke
+command for actual protocol discovery. Coverage runs on the Rust pool, with a
+separate floor for each critical prefix. Use the Mac archive job only for releases.
+It runs on GitHub-hosted Apple Silicon and produces a CLI tarball and checksum,
+not a signed or notarized application. Publish those exact files after all gates.
+The npm publisher waits for registry visibility without repeating the publish.

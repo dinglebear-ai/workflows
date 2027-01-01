@@ -1,0 +1,25 @@
+name: Portable Rust MCP checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plugin:
+    uses: dinglebear-ai/workflows/.github/workflows/mcp-plugin-contract.yml@__WORKFLOWS_SHA__
+    with:
+      plugin-root: plugins/example
+      verify-command: bash scripts/validate-plugin-layout.sh
+  coverage:
+    uses: dinglebear-ai/workflows/.github/workflows/rust-coverage.yml@__WORKFLOWS_SHA__
+    with:
+      minimum-lines: 65
+      critical-minimum: 80
+      critical-paths: |
+        src/mcp/
+  mac:
+    if: github.ref_type == 'tag'
+    needs: [plugin, coverage]
+    uses: dinglebear-ai/workflows/.github/workflows/hosted-mac-cli.yml@__WORKFLOWS_SHA__
+    with:
+      checkout-ref: ${{ github.sha }}
+      binary: example

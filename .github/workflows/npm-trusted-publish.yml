@@ -14,7 +14,7 @@ on:
         default: "24"
       npm-version:
         type: string
-        default: "11.5.1"
+        default: "11.21.3"
       working-directory:
         type: string
         default: "."
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         working-directory: ${{ inputs.working-directory }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.checkout-ref }}
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           registry-url: https://registry.npmjs.org
@@ -90,3 +90,17 @@ jobs:
           TARBALL: ${{ steps.pack.outputs.tarball }}
           ACCESS: ${{ inputs.access }}
         run: npm publish "$TARBALL" --provenance --access "$ACCESS"
+      - name: Wait for public registry visibility
+        if: inputs.access == 'public'
+        env:
+          EXPECTED: ${{ inputs.expected-version }}
+        run: |
+          set -euo pipefail
+          package="$(node -p 'require("./package.json").name')"
+          for attempt in {1..30}; do
+            actual="$(npm view "$package@$EXPECTED" version --prefer-online --fetch-retries=0 --fetch-timeout=8000 || true)"
+            if [[ "$actual" == "$EXPECTED" ]]; then exit 0; fi
+            if [[ "$attempt" != 30 ]]; then sleep 10; fi
+          done
+          echo "::error::npm accepted publication but the exact package is not visible yet. Check registry state before retrying."
+          exit 1
