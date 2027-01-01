@@ -1,0 +1,58 @@
+name: Native Apple Silicon CLI archive
+on:
+  workflow_call:
+    inputs:
+      checkout-ref:
+        type: string
+        required: true
+      binary:
+        type: string
+        required: true
+      toolchain:
+        type: string
+        default: "1.99.1"
+      timeout-minutes:
+        type: number
+        default: 60
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout-ref }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: ${{ inputs.toolchain }}
+      - name: Build and verify native release bytes
+        env:
+          BIN: ${{ inputs.binary }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BIN" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
+          arch="$(uname -m)"
+          [[ "$arch" == arm64 ]]
+          cargo build --release --locked --bin "$BIN" --target aarch64-apple-darwin
+          src="target/aarch64-apple-darwin/release"
+          lipo -verify_arch arm64 "$src/$BIN"
+          "$src/$BIN" --version
+          mkdir -p dist
+          archive="$BIN-macos-$arch.tar.gz"
+          COPYFILE_DISABLE=1 tar -C "$src" -czf "dist/$archive" "$BIN"
+          cd dist
+          test "$(tar tzf "$archive")" = "$BIN"
+          shasum -a 256 "$archive" > "$archive.sha256"
+          shasum -a 256 -c "$archive.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.binary }}-macos-arm64
+          path: |
+            dist/${{ inputs.binary }}-macos-arm64.tar.gz
+            dist/${{ inputs.binary }}-macos-arm64.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7

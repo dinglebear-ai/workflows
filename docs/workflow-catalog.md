@@ -6,8 +6,7 @@ updated: 2026-07-30
 
 # Workflow catalog
 
-The catalog contains 45 reusable workflows plus four repository-internal
-control-plane workflows. [`catalog.json`](../catalog.json) is authoritative.
+The authoritative inventory is [catalog.json](../catalog.json).
 
 ## Calling a reusable workflow
 
@@ -86,6 +85,9 @@ pure-Rust callers free of Python tooling.
 | `release-please.yml` | fast | Release | Serialize Release Please and emit release identity |
 | `repository-labeler.yml` | fast | Automation | Apply labels from caller-owned path rules |
 | `repository-policy.yml` | fast | Policy | Required files, memory symlinks, tracked file size |
+| `rust-coverage.yml` | fast | Rust | LCOV with overall and per-prefix floors; fails on missing data |
+| `mcp-plugin-contract.yml` | fast | MCP | Check both clients without installing plugins or invoking an MCP |
+| `hosted-mac-cli.yml` | release | Rust | Native Apple Silicon CLI archive and SHA-256, not notarization or publication |
 | `rust-docs.yml` | fast | Rust | Workspace rustdoc with warnings denied |
 | `rust-msrv.yml` | fast | Rust | Explicit minimum Rust validation |
 | `rust-security.yml` | fast | Rust | cargo-deny policy |

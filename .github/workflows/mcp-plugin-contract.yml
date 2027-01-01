@@ -1,0 +1,65 @@
+name: Claude and Codex plugin contract
+on:
+  workflow_call:
+    inputs:
+      plugin-root:
+        type: string
+        required: true
+      verify-command:
+        description: Optional repository-owned offline loader or stdio smoke test.
+        type: string
+        default: ""
+      timeout-minutes:
+        type: number
+        default: 10
+permissions:
+  contents: read
+jobs:
+  plugin:
+    runs-on: ci-pool-ops
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Claude and Codex entry points
+        env:
+          PLUGIN_ROOT: ${{ inputs.plugin-root }}
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, pathlib
+          def local(base, name):
+              resolved = (base / name).resolve(strict=True)
+              if not resolved.is_relative_to(base):
+                  raise ValueError("Plugin reference outside package")
+              return resolved
+          root = local(pathlib.Path.cwd(), os.environ["PLUGIN_ROOT"])
+          for client in ("claude", "codex"):
+              base = local(root, client) if (root / client).is_dir() else root
+              manifest = f".{client}-plugin/plugin.json"
+              if not (base / manifest).is_file():
+                  manifest = "plugin.json"
+              data = json.loads(local(base, manifest).read_text())
+              if not data.get("name"):
+                  raise ValueError(f"{client}: missing plugin name")
+              fallback = ".mcp.json" if (base / ".mcp.json").is_file() else "mcp.json"
+              cfg = data.get("mcpServers", fallback)
+              if isinstance(cfg, str):
+                  cfg = json.loads(local(base, cfg).read_text())
+              servers = cfg.get("mcpServers", cfg)
+              if not servers or not isinstance(servers, dict):
+                  raise ValueError(f"{client}: no MCP servers")
+              for server in servers.values():
+                  if not isinstance(server, dict) or not (server.get("command") or server.get("url")):
+                      raise ValueError(f"{client}: missing transport")
+                  if client == "codex" and any(k in json.dumps(server) for k in ("CLAUDE_PLUGIN_ROOT", "user_config.")):
+                      raise ValueError("Codex entry depends on Claude-only settings")
+              if not any(base.rglob("SKILL.md")):
+                  raise ValueError(f"{client}: no skill bundled")
+              print(f"{client}: {len(servers)} MCP registration(s)")
+          PYCODE
+      - name: Run offline project contract
+        if: inputs.verify-command != ''
+        env:
+          COMMAND: ${{ inputs.verify-command }}
+        run: bash -euo pipefail -c "$COMMAND"

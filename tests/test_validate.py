@@ -128,7 +128,7 @@ class WorkflowLibraryTests(unittest.TestCase):
         self.assertNotIn("secrets", call)
         self.assertNotIn("env", publish)
         self.assertEqual(call["inputs"]["node-version"]["default"], "24")
-        self.assertEqual(call["inputs"]["npm-version"]["default"], "11.5.1")
+        self.assertEqual(call["inputs"]["npm-version"]["default"], "11.21.3")
         self.assertIn('npm install --global "npm@${NPM_VERSION}"', text)
         self.assertNotIn("NODE_AUTH_TOKEN", text)
         self.assertNotIn("NPM_TOKEN", text)

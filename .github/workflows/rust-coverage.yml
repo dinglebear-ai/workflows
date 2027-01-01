@@ -1,0 +1,86 @@
+name: Rust coverage and module floors
+on:
+  workflow_call:
+    inputs:
+      toolchain:
+        type: string
+        default: "1.99.1"
+      setup-command:
+        type: string
+        default: ""
+      minimum-lines:
+        type: number
+        required: true
+      critical-minimum:
+        type: number
+        default: 0
+      critical-paths:
+        description: One repository-relative source prefix per line, checked independently.
+        type: string
+        default: ""
+      timeout-minutes:
+        type: number
+        default: 45
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ci-pool-rust
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: ${{ inputs.toolchain }}
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        with:
+          tool: cargo-llvm-cov,cargo-nextest
+      - name: Prepare fixtures
+        if: inputs.setup-command != ''
+        env:
+          COMMAND: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$COMMAND"
+      - name: Collect coverage
+        run: cargo llvm-cov nextest --workspace --all-features --locked --lcov --output-path lcov.info
+      - name: Enforce line coverage floors
+        env:
+          OVERALL: ${{ inputs.minimum-lines }}
+          CRITICAL: ${{ inputs.critical-minimum }}
+          PREFIXES: ${{ inputs.critical-paths }}
+        run: |
+          python3 - <<'PYCODE'
+          import os, pathlib
+          files = {}
+          name = None
+          root = pathlib.Path.cwd()
+          for line in pathlib.Path("lcov.info").read_text().splitlines():
+              if line.startswith("SF:"):
+                  path = pathlib.Path(line[3:]).resolve()
+                  name = path.relative_to(root).as_posix() if path.is_relative_to(root) else None
+              elif line.startswith("DA:") and name:
+                  num, count = line[3:].split(",")[:2]
+                  hits = files.setdefault(name, {})
+                  hits[num] = max(hits.get(num, 0), int(count))
+          limits = [("", float(os.environ["OVERALL"]))]
+          limits.extend((p.strip(), float(os.environ["CRITICAL"])) for p in os.environ["PREFIXES"].splitlines() if p.strip())
+          failed = []
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              for prefix, floor in limits:
+                  covered = [v for path, hits in files.items() if path.startswith(prefix) for v in hits.values()]
+                  ok = sum(v > 0 for v in covered)
+                  print(f"{prefix or 'Workspace'}: {ok}/{len(covered)} lines; floor {floor}%", file=out)
+                  if not covered or not 0 <= floor <= 100 or ok * 100 < floor * len(covered):
+                      failed.append(prefix or "workspace")
+          if failed:
+              raise SystemExit("Missing or below floor: " + ", ".join(failed))
+          PYCODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rust-coverage
+          path: lcov.info
+          if-no-files-found: error
+          retention-days: 7
