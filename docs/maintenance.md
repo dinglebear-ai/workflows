@@ -1,7 +1,7 @@
 ---
 title: Maintaining the workflow library
 created: 2026-07-30
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
 # Maintaining the workflow library
@@ -9,7 +9,7 @@ updated: 2026-07-30
 ## Change process
 
 1. Create a focused branch.
-2. Update workflow YAML, `catalog.json`, starters, bootstrap assets, and docs
+2. Update workflow YAML, `catalog.json`, starters, setup files and docs
    together.
 3. Run:
 
@@ -20,39 +20,39 @@ updated: 2026-07-30
    shellcheck install.sh scripts/*.sh images/smoke.sh
    ```
 
-4. Build/test affected CI images when toolchain files change.
-5. Merge only after the hosted `validate` check succeeds.
-6. Let Release Please create an immutable release.
+4. Build and test the CI images when their tool versions change.
+5. Merge only after the `validate` check passes.
+6. Let Release Please create the release.
 
-## Caller upgrades
+## Update the repos that use it
 
-Callers use a full workflow-library commit SHA. To roll out a change:
+They use a full commit SHA of this library. To bring them a change:
 
 1. record the new commit SHA;
-2. update all `dinglebear-ai/workflows/...@<sha>` references in one reviewed
-   fleet change;
-3. keep the old SHA available during rollout;
-4. verify each stable aggregate gate;
-5. revert caller SHAs if the shared behavior regresses.
+2. update all `dinglebear-ai/workflows/...@<sha>` lines in the other repos in one reviewed
+   change;
+3. keep the old SHA available until all repos have moved;
+4. check that the one job that sums up all checks is green in each repo;
+5. go back to the old SHA if something got worse.
 
-Do not move a tag to simulate an upgrade.
+Don't move a tag instead.
 
-## Backward compatibility
+## Don't break callers
 
-Treat workflow inputs, outputs, required secrets, permissions, artifact names,
-and runner placement as an API. Adding an optional input is compatible.
-Removing or renaming an input, changing a default command materially, or
-requiring a new permission is breaking and must be called out in release notes.
+Other repos depend on the inputs, outputs, required secrets, permissions, artifact names
+and runners of a workflow. Adding an optional input is safe.
+Removing or renaming an input, really changing a default command, or
+asking for a new permission breaks callers and must be in the release notes.
 
 ## Dependabot
 
-Dependabot proposes immutable action SHA updates. Review the upstream release,
-runtime migration, permission changes, and generated diff. Do not merge a bot
-PR solely because the new SHA passes syntax validation.
+Dependabot suggests new SHAs for the actions we use. Read the action's release notes,
+look for a new runtime and changed permissions, and read the diff. Don't merge a bot's
+pull request only because the new SHA passes the syntax check.
 
-## Image maintenance
+## Update the images
 
-Base manifest and tool versions are explicit in Dockerfiles. Re-resolve the
-official amd64 manifest when updating a base tag, then rebuild and smoke all
-three images. A passing Docker build is insufficient; inspect the resulting
-architecture and tool versions.
+The Dockerfiles name the exact base image and tool versions. When you update a base tag, look up the
+official amd64 digest again, then build and test all
+3 images. A build that passes is not enough. Check the
+architecture and the tool versions of the result too.

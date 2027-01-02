@@ -2,42 +2,20 @@
 
 # dinglebear-ai/workflows
 
-Canonical GitHub Actions workflows for the dinglebear-ai fleet and new
-repositories.
+These GitHub Actions workflows check, build and release the Dinglebear repos. Each one is written once here, and the other repos call it instead of keeping their own copy.
 
-This public repository is the source of truth for reusable CI, release,
-publishing, MCP, security, deployment, and policy workflows. Repositories call
-these workflows directly at an immutable full commit SHA. They do not copy and
-then independently maintain the implementation.
+The repo also has a setup script that gives a new repo its checks, release setup and standard files in one go. Everything is public, so you can call the workflows from your own repo too. Most of the fast checks expect your own runners, the machines that run GitHub Actions jobs, with the [labels below](#runner-labels).
 
-## Non-negotiable policy
+## Set up a repo
 
-- Fast Linux validation runs on the self-hosted runner farm with one explicit
-  `ci-pool-*` scheduling label.
-- Heavy release work runs only from a verified release and only on
-  GitHub-hosted x86_64 runners.
-- No workflow builds, packages, downloads, publishes, or advertises ARM output.
-- Full checks move to the correct trigger; they are not silently deleted to
-  improve speed.
-- External actions use full 40-character commit SHAs.
-- Permissions are least privilege, checkout credentials are not persisted,
-  installs are locked, jobs have timeouts, and pull-request runs cancel when
-  superseded.
-- Release jobs build once, validate the exact result, and publish those bytes or
-  that digest.
-- Callers pin this repository to a full commit SHA. `@main` and moving version
-  tags are forbidden.
-
-## Quick start
-
-Bootstrap a new checkout with the complete repository floor:
+Run this with the kind of project and the folder of your Git repo:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dinglebear-ai/workflows/main/install.sh \
   | bash -s -- rust ~/workspace/my-new-repo
 ```
 
-Available starters:
+You can pick one of these:
 
 - `rust`
 - `python`
@@ -45,14 +23,19 @@ Available starters:
 - `pnpm`
 - `bun`
 
-The installer resolves `main` to a full commit before downloading the bootstrap
-kit and embeds that immutable SHA in every caller. It installs CI, policy,
-Release Please, community/security files, agent-memory symlinks, documentation
-layout, Dependabot, and profile-specific repository defaults. It refuses to
-overwrite existing files unless `--force` is supplied. See
-[`docs/bootstrap.md`](docs/bootstrap.md).
+The script adds:
 
-A direct caller looks like:
+- the checks that run on every pull request, and the repo rules
+- Release Please, which prepares your releases
+- community and security files
+- `CLAUDE.md`, with links to it for other AI agents
+- a docs folder, Dependabot and the usual settings for your language
+
+It keeps files you already have unless you add `--force`. Each workflow it adds points at one exact commit of this repo, so nothing changes until you update it. [Set up a repo](docs/bootstrap.md) lists every file and what to do next.
+
+## Call one workflow
+
+Add a job like this to a workflow in your repo. Replace the long number with the full commit SHA you want to use:
 
 ```yaml
 jobs:
@@ -63,113 +46,115 @@ jobs:
     secrets: inherit
 ```
 
-GitHub reusable-workflow permissions can only stay the same or become more
-restrictive through a call chain. The caller job must grant every permission
-the called workflow needs, especially `id-token: write`, `packages: write`,
-`security-events: write`, or `contents: write` for release jobs.
+Your job must grant every permission that the workflow needs, because GitHub never lets a called workflow have more than its caller. Release jobs often need `id-token: write`, `packages: write`, `security-events: write` or `contents: write`.
 
-## Workflow catalog
+`fast-rust.yml` also needs an action in your own repo, at `.github/actions/setup-rust-kache`, that sets up Rust and its build cache.
 
-[`catalog.json`](catalog.json) is the machine-readable inventory and profile
-map. The library currently contains 44 reusable workflows plus three internal
-control-plane workflows.
+## What's in it
 
-### Fast CI
+There are 48 workflows you can call, and 5 that only this repo uses. [`catalog.json`](catalog.json) lists them all for scripts, and the [workflow catalog](docs/workflow-catalog.md) explains each one.
 
-- Rust: fmt, check, Clippy, targeted tests, kache, cargo-deny, optional MSRV.
-- Python: frozen uv sync, Ruff lint/format, ty type checking, Pytest, and
-  pip-audit.
-- TypeScript/Node: npm, pnpm, and Bun variants with locked installs, audits,
-  lint, typecheck, tests, contracts, and optional fast builds.
-- Go: module verification, generation drift, vet, tests, and govulncheck.
-- CodeQL: one language/pool per call.
-- Shell/operations: actionlint, ShellCheck, `bash -n`, and policy commands.
-- Marketplace/plugin validation and residential synthetics.
-- Repository policy, labeler, stale lifecycle, Dependabot automation, installer
-  contracts, rustdoc, and generic drift monitoring.
+### Fast checks
 
-### Hosted release and deployment
+These run on pull requests.
 
-- Rust Linux and native Linux/macOS/Windows x86_64 artifacts. The native platform
-  release workflow uses pinned kache 2.6.1 with credentialless GitHub caching
-  and a 10 GB local store budget.
-- Go x86_64 archives.
-- Python wheels/sdists and trusted PyPI publishing.
-- npm trusted publishing.
-- crates.io publishing.
-- Bun/npm/pnpm web coverage, production builds, performance, and browser E2E.
-- Android release checks and managed-device evidence.
-- amd64 container build, smoke, scan, SBOM, provenance, and digest promotion.
-- GitHub release assets and attestations.
+- **Rust:** format, check, Clippy, chosen tests, the kache build cache, cargo-deny, test coverage, and an optional oldest supported Rust version.
+- **Python:** locked uv install, Ruff lint and format, ty type checks, Pytest and pip-audit.
+- **TypeScript and Node:** npm, pnpm and Bun versions with locked installs, audits, lint, type checks, tests, contract checks and optional fast builds.
+- **Go:** module checks, generated files that are out of date, vet, tests and govulncheck.
+- **CodeQL:** one language and one runner pool per call.
+- **Shell:** actionlint, ShellCheck, `bash -n` and your own rule checks.
+- **Plugins:** marketplace checks, and Claude and Codex plugin packaging.
+- **Repo care:** repo rules, labels, stale issues, Dependabot, installer checks, Rust docs, and a check that something outside the repo hasn't changed.
+- **Live checks:** a small test from a home internet connection.
+
+### Builds and releases on GitHub's machines
+
+- Rust for Linux, and for Linux, macOS and Windows on x86_64. The workflow for all three uses kache 2.6.1 with GitHub's own cache, no keys and a 10 GB limit.
+- A command-line program for Macs with Apple silicon.
+- Go archives for x86_64.
+- Python packages, and native x86_64 wheels, published to PyPI without a stored password.
+- npm packages, also without a stored password.
+- crates.io packages.
+- Web apps with Bun, npm or pnpm: coverage, production build, speed and browser tests.
+- Android release checks with results from test devices.
+- amd64 containers: build, quick test, security scan, parts list (SBOM), proof of origin, and the release tag.
+- GitHub release files with proof of origin.
 - GitHub Pages.
-- Incus image build, smoke, SBOM, checksums, and publication.
-- Unraid plugin fast validation, hosted packaging, and release.
-- Native x86_64 Python wheels and product-specific hosted release commands.
-- Three scanned CI job images for Rust, Python, and TypeScript.
+- Incus images: build, quick test, SBOM, checksums and publishing.
+- Unraid plugins: fast checks, packaging and release.
+- Your own release command, for a product that fits none of these.
+- 3 scanned images with the tools for Rust, Python and TypeScript jobs.
 
-### MCP
+### MCP servers
 
-- Pinned official MCP conformance suite with retained evidence.
-- Official MCP Registry publication through canonical `dinglebear.ai` DNS ownership.
-- Generic npm, PyPI, and OCI package visibility checks before publication.
-- Fail-closed `ai.dinglebear/*` identity, repository, namespace, DNS-domain,
-  version, and 100-character description validation.
-- Duplicate-safe reconciliation plus public active-status/package verification.
+MCP is the standard that gives AI apps new tools.
 
-### Release orchestration
+- The official MCP conformance tests at a fixed version, with the results kept.
+- Publishing to the official MCP Registry under the `dinglebear.ai` domain.
+- A check before publishing that the npm, PyPI or OCI package is public.
+- A check that the name starts with `ai.dinglebear/` and that the repo, domain, version and description (at most 100 characters) are right. If one is wrong, nothing is published.
+- Publishing twice does no harm, and the workflow checks afterwards that the public entry is active.
 
-- Release Please as the immutable release identity owner.
-- Non-canceling release serialization.
-- Exact tag/SHA handoff into hosted heavy workflows.
+### Release steps
+
+- Release Please decides each version, and a release keeps it.
+- Releases run one after another and are never cancelled halfway.
+- The build gets the exact tag and commit of the release.
+
+## Rules that always hold
+
+- Fast Linux checks run on our own runners, with exactly one `ci-pool-*` label.
+- Heavy release work runs only from a verified release, and only on GitHub's machines.
+- Builds are for x86_64. The one exception is `hosted-mac-cli.yml`, for Macs with Apple silicon. A repo that ships ARM files must say so with `allow-arm64`.
+- Full checks may move to a better moment, but nobody drops them to save time.
+- Actions from other projects are pinned to a full 40-character commit SHA.
+- Jobs get the fewest permissions that work, don't keep the checkout key, install from lock files and have a time limit. A newer push cancels the older pull request run.
+- A release is built once. What was checked is exactly what gets published.
+- Repos that call these workflows pin a full commit SHA. `@main` and tags that move are not allowed.
 
 ## Runner labels
 
-Scheduling pools:
+Every fast job picks one pool:
 
 | Label | Work |
 |---|---|
-| `ci-pool-rust` | Rust fast CI |
-| `ci-pool-python` | Python fast CI |
-| `ci-pool-typescript` | npm, pnpm, Bun, frontend fast CI |
-| `ci-pool-go` | Go fast CI |
-| `ci-pool-ops` | tiny shell, YAML, policy, metadata, synthetics |
-| `ci-pool-jvm` | optional fast Gradle/debug Android lane |
-| `ci-pool-system` | privileged OS/kernel/service integration |
+| `ci-pool-rust` | Fast Rust checks |
+| `ci-pool-python` | Fast Python checks |
+| `ci-pool-typescript` | Fast npm, pnpm, Bun and web checks |
+| `ci-pool-go` | Fast Go checks |
+| `ci-pool-ops` | Small shell, YAML, rule and metadata jobs |
+| `ci-pool-jvm` | Optional fast Gradle and Android debug jobs |
+| `ci-pool-system` | Tests that need deep access to the system, its kernel or its services |
+| `ci-pool-residential-egress` | Live checks from a home internet connection |
 
-Capability labels supplement a pool and never replace it:
-`residential-egress`, `ci-cap-zfs`, `ci-cap-docker`, `ci-cap-kvm`, and
-`ci-cap-gpu`.
+Extra labels say what a runner has. They go with a pool and never replace it: `residential-egress`, `ci-cap-zfs`, `ci-cap-docker`, `ci-cap-kvm` and `ci-cap-gpu`.
 
-The workflow library validates itself on GitHub-hosted Linux as an explicit
-control-plane exception. It must remain repairable when the self-hosted farm or
-its labels are unavailable.
+This repo checks itself on GitHub's machines. That way it can still be fixed when our own runners are down.
 
-## Kache and MinIO
+## Rust build cache
 
-Rust workflows use private local kache stores with the shared S3-compatible
-remote at `https://s3.tootie.tv`, bucket `kache`.
+Rust jobs use kache, a cache that keeps compiled code. Each runner has its own copy, and they share one S3 storage at `https://s3.tootie.tv`, in the bucket `kache`.
 
-Required organization secrets:
+Set these for your organization:
 
-- `KACHE_S3_ACCESS_KEY`
-- `KACHE_S3_SECRET_KEY`
+| Kind | Name |
+|---|---|
+| Variable | `KACHE_S3_ENDPOINT` |
+| Secret | `KACHE_S3_ACCESS_KEY` |
+| Secret | `KACHE_S3_SECRET_KEY` |
 
-The MinIO identity must have only `ListBucket`, `GetObject`, and `PutObject`
-rights on the kache bucket. The bucket needs a lifecycle policy because kache
-does not evict remote objects.
+Give the key only the `ListBucket`, `GetObject` and `PutObject` rights on that bucket. Set a rule on the bucket that deletes old files, because kache never does.
 
-A shared endpoint does not guarantee shared hits. Compiler, target, profile,
-features, linker flags, Cargo config, and compatible system libraries must
-match. Release artifacts do not reuse debug/check-profile objects merely
-because they share a bucket.
+A shared cache doesn't mean that every build gets faster. The compiler, target, profile, features, linker flags, Cargo config and system libraries must all match. A release build doesn't reuse code from a debug or check build.
 
-`fast-rust.yml` and `hosted-rust-release.yml` always use the shared remote.
-`hosted-incus-image.yml` can opt in when image assembly compiles Rust; its
-default remains cache-free for generic Incus builds.
+- `fast-rust.yml` and `hosted-rust-release.yml` are set up for the shared storage. Without its keys, `fast-rust.yml` uses only the runner's own cache.
+- `hosted-incus-image.yml` uses it only if you turn it on, for images that compile Rust.
+- `hosted-kache-canary.yml` tests the cache. Pull requests build without the shared keys. Runs on `main` save and reuse code in a folder made for that run, so old cache files can't affect the test.
 
-## Publishing environments
+## Set up publishing
 
-Create protected GitHub environments before enabling publication:
+Create a protected GitHub environment for each place you publish to:
 
 - `npm`
 - `pypi`
@@ -177,59 +162,63 @@ Create protected GitHub environments before enabling publication:
 - `mcp-registry-publish`
 - `github-pages`
 
-Restrict environments to the default branch and release tags. Add a required
-reviewer for irreversible publishing where practical.
+Limit each one to the default branch and release tags. Where publishing can't be undone, ask for a reviewer if you can.
 
-Required secrets vary by workflow:
+| To publish to | Add these secrets |
+|---|---|
+| crates.io | `CRATES_IO_TOKEN` |
+| The official MCP Registry, as the owner of `dinglebear.ai` | `MCP_PRIVATE_KEY` |
+| A container registry | `REGISTRY_USERNAME`, `REGISTRY_TOKEN` |
 
-- crates.io: `CRATES_IO_TOKEN`
-- MinIO kache: `KACHE_S3_ACCESS_KEY`, `KACHE_S3_SECRET_KEY`
-- MCP DNS ownership only: `MCP_PRIVATE_KEY`
-- container registry: `REGISTRY_USERNAME`, `REGISTRY_TOKEN`
+npm and PyPI need no secret, because GitHub signs in for you (OIDC).
 
-npm and PyPI use OIDC. DingleBear MCP Registry publication uses the
-`dinglebear.ai` DNS proof and the `MCP_PRIVATE_KEY` repository secret.
+## Check a plugin, release for the Mac
 
-## Updating callers
+Start from the [example for a Rust MCP server](templates/callers/portable-rust-mcp.yml). Replace the SHA placeholder with a commit of this repo that you have reviewed, and change the plugin, program and coverage paths.
 
-1. Change and validate this repository.
+- The plugin check looks at the packaging, not at signing in. To test that the server answers, pass a command that works offline.
+- Coverage runs on the Rust pool. Each important part of the code can have its own minimum.
+- Use the Mac job only for releases. It runs on GitHub's Apple silicon machines and makes an archive and a checksum. The program is not signed or notarized by Apple. Publish those exact files after all checks pass.
+- After publishing to npm, the workflow waits until the package is visible. It doesn't publish again.
+
+## Update the repos that use this
+
+1. Change and check this repo.
 2. Merge to `main`.
-3. Record the resulting full commit SHA.
-4. Update caller `uses:` references through one reviewed fleet change.
-5. Let branch protection prove the update before removing the old SHA.
+3. Copy the full SHA of the new commit.
+4. Update the `uses:` lines in the other repos in one reviewed change.
+5. Wait until the required checks pass before you drop the old SHA.
 
-Do not force-move a tag to update callers. Immutable SHA references make each
-repository's effective workflow version auditable.
+Never move a tag to update the other repos. With a fixed SHA, anyone can see which version a repo really runs.
 
-## Documentation
+## Read more
 
-- [`docs/index.md`](docs/index.md) — documentation map
-- [`docs/workflow-catalog.md`](docs/workflow-catalog.md) — all reusable shapes
-- [`docs/fleet-reconciliation.md`](docs/fleet-reconciliation.md) — mapping of
-  the 117 existing workspace workflows
-- [`docs/bootstrap.md`](docs/bootstrap.md) — new and existing repo setup
-- [`docs/containers.md`](docs/containers.md) — CI images
-- [`docs/incus-images.md`](docs/incus-images.md) — Incus image contract
-- [`docs/unraid-plugins.md`](docs/unraid-plugins.md) — Unraid plugin contract
-- [`docs/security.md`](docs/security.md) — trust and permission boundaries
-- [`docs/release-recipes.md`](docs/release-recipes.md) — publication graphs
-- [`docs/maintenance.md`](docs/maintenance.md) — upgrades and rollback
+- [All docs](docs/index.md)
+- [Workflow catalog](docs/workflow-catalog.md): every workflow and what it does
+- [Which repo uses what](docs/fleet-reconciliation.md): a count from July 2026 of 117 workflows in our repos
+- [Set up a repo](docs/bootstrap.md): new and existing repos
+- [Images for CI jobs](docs/containers.md)
+- [Incus images](docs/incus-images.md)
+- [Unraid plugins](docs/unraid-plugins.md)
+- [Security](docs/security.md): who may do what
+- [Releases](docs/release-recipes.md): the steps for each kind of project
+- [Maintenance](docs/maintenance.md): updates and going back
 
-## Repository layout
+## What's in each folder
 
 ```text
-.github/workflows/   reusable workflow implementations
-bootstrap/           common and profile-specific repository defaults
-images/              Rust, Python, and TypeScript CI images
-starters/            event-owning caller workflows for new repositories
-templates/           complete caller, installer, and contract templates
-scripts/             bootstrap and validation tools
-tests/               library contract tests
-docs/                complete architecture and operating guidance
-catalog.json         workflow and profile inventory
+.github/workflows/   the workflows
+bootstrap/           standard files for every repo and for each language
+images/              images for Rust, Python and TypeScript jobs
+starters/            first workflows for a new repo
+templates/           complete examples for callers, installers and checks
+scripts/             setup and checking tools
+tests/               tests for this repo
+docs/                how it all works
+catalog.json         list of workflows and project kinds
 ```
 
-## Validation
+## Check your changes
 
 ```bash
 python -m pip install PyYAML==6.0.2
@@ -240,12 +229,17 @@ shellcheck install.sh scripts/*.sh images/smoke.sh
 ./scripts/test-images.sh
 ```
 
-The validator fails on uncatalogued workflows, mutable actions, missing
-permissions/timeouts, unsafe checkout credentials, direct event/input
-interpolation into shell, forbidden architecture contracts, fast hosted jobs,
-or self-hosted release jobs.
+`validate.py` fails if it finds:
 
-## Upstream references
+- a workflow that isn't in `catalog.json`
+- an action that isn't pinned
+- missing permissions or time limits
+- a checkout that keeps its key
+- event or input text put straight into a shell command
+- ARM builds where they aren't allowed
+- a fast job on GitHub's machines, or a release job on ours
+
+## Useful pages elsewhere
 
 - [GitHub reusable workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
 - [GitHub secure use](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions)
@@ -256,18 +250,3 @@ or self-hosted release jobs.
 ## License
 
 Original Dinglebear-authored portions of this project are licensed under [AGPL-3.0-only](LICENSE). Separate commercial licensing is available for organizations that need terms outside the AGPL. Third-party material remains under its original license. See [LICENSING.md](LICENSING.md).
-
-The hosted kache canary builds pull requests without shared cache credentials.
-Trusted main runs seed and verify remote reuse in a version-and-run-specific
-prefix, so prior key schemas cannot contaminate the probe.
-
-## Portable verification and Mac releases
-
-[Example caller](templates/callers/portable-rust-mcp.yml): replace the SHA placeholder
-with a reviewed workflows commit and edit the plugin, binary and coverage paths.
-The plugin contract checks packaging, not authentication; pass an offline smoke
-command for actual protocol discovery. Coverage runs on the Rust pool, with a
-separate floor for each critical prefix. Use the Mac archive job only for releases.
-It runs on GitHub-hosted Apple Silicon and produces a CLI tarball and checksum,
-not a signed or notarized application. Publish those exact files after all gates.
-The npm publisher waits for registry visibility without repeating the publish.

@@ -1,12 +1,13 @@
 ---
 title: Workflow catalog
 created: 2026-07-30
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
 # Workflow catalog
 
-The authoritative inventory is [catalog.json](../catalog.json).
+This page explains every workflow in the library. [catalog.json](../catalog.json) is the list that counts
+if the two differ.
 
 ## Calling a reusable workflow
 
@@ -25,35 +26,38 @@ jobs:
 Rules:
 
 - use a full 40-character commit SHA;
-- declare job permissions in the caller;
-- pass only repository-controlled commands;
-- own events, path classification, and the aggregate required gate locally;
-- retain product-specific artifact and publication ordering locally.
+- set the job's permissions in your own workflow;
+- pass only commands that are written in your repo;
+- decide in your repo when it runs, which paths matter, and which one required job sums up all checks;
+- keep the order of your own artifacts and publishing in your repo.
 
-`marketplace-ci.yml` keeps both caches enabled by default for compatibility.
-Manifest-only marketplaces without a Python dependency manifest, npm lockfile,
-or both must pass `enable-python-cache: false`, `enable-node-cache: false`, or
-both. The validation and installation commands still run; only setup-action
-caching is skipped.
+`marketplace-ci.yml` keeps both caches on by default, so that older callers still work.
+If your marketplace holds only manifests and has no Python dependency file, no npm lock file
+or neither, pass `enable-python-cache: false`, `enable-node-cache: false`, or
+both. The check and install commands still run. Only the setup actions'
+caches are skipped.
 
-If validation itself invokes a Node-based marketplace CLI,
-`validation-setup-command` installs that pinned tool after Node and Python are
-available but before the validation command runs.
+If your check needs a marketplace tool that runs on Node, install a pinned version of it with
+`validation-setup-command`. It runs after Node and Python are
+set up and before the check.
 
-Mixed-language Rust repositories can use `fast-rust.yml`'s `setup-command` for
-locked dependency preparation such as `uv sync --frozen`. It runs after the
-toolchain and Kache setup but before every Rust validation command. Pass an
-exact `uv-version` when that setup command invokes uv; an empty value keeps
-pure-Rust callers free of Python tooling.
+`fast-rust.yml` needs an action in your own repo, at `.github/actions/setup-rust-kache`, that sets up Rust
+and Kache.
+
+If your Rust repo also uses another language, prepare its locked packages with the `setup-command` of `fast-rust.yml`,
+for example `uv sync --frozen`. It runs after the
+toolchain and Kache are set up and before every Rust check. Pass an
+exact `uv-version` if that command uses uv. Leave it empty if you only use Rust, and no
+Python tools are installed.
 
 ## Inventory
 
-| Workflow | Kind | Category | Purpose |
+| Workflow | Kind | Category | What it does |
 |---|---|---|---|
 | `cargo-publish.yml` | release | Rust | Verify and publish one immutable crates.io version |
 | `codeql.yml` | fast | Security | Run one language-specific CodeQL lane |
 | `dependabot-automerge.yml` | fast | Automation | Approve and auto-merge explicitly allowed Dependabot updates |
-| `drift-monitor.yml` | fast | Automation | Run an upstream/schema drift command and retain evidence |
+| `drift-monitor.yml` | fast | Automation | Run your command that checks whether another project or a schema has changed, and keep the result |
 | `fast-bun.yml` | fast | TypeScript | Locked Bun audit, lint, typecheck, tests, optional build |
 | `fast-go.yml` | fast | Go | Vulnerability, module, generation, vet, and unit checks |
 | `fast-node.yml` | fast | TypeScript | Locked npm audit, lint, typecheck, tests, contracts; cache can be disabled and an optional Python toolchain can support mixed Node/Python projects |
@@ -61,6 +65,7 @@ pure-Rust callers free of Python tooling.
 | `fast-pnpm.yml` | fast | TypeScript | Locked pnpm audit, lint, typecheck, tests, contracts |
 | `fast-python.yml` | fast | Python | Frozen uv sync, Ruff lint/format, ty typecheck, Pytest |
 | `fast-rust.yml` | fast | Rust | Optional project setup, fmt, check, Clippy, targeted tests, MinIO kache |
+| `fleet-contract.yml` | fast | Policy | Check the basics every repo must have: versions, metadata, docs, settings and no unwanted files |
 | `fleet-policy.yml` | fast | Policy | Runner, action, permission, timeout, opt-in architecture, release policy, and gate wiring (no job may skip a required check silently) |
 | `github-release.yml` | release | Release | Attest and attach exact artifacts to an existing release |
 | `hosted-android-release.yml` | release | Android | Hosted release lint, tests, assembly, device evidence |
@@ -86,32 +91,33 @@ pure-Rust callers free of Python tooling.
 | `repository-labeler.yml` | fast | Automation | Apply labels from caller-owned path rules |
 | `repository-policy.yml` | fast | Policy | Required files, memory symlinks, tracked file size |
 | `rust-coverage.yml` | fast | Rust | LCOV with overall and per-prefix floors; fails on missing data |
-| `mcp-plugin-contract.yml` | fast | MCP | Check both clients without installing plugins or invoking an MCP |
+| `mcp-plugin-contract.yml` | fast | MCP | Check both clients without installing plugins or calling an MCP server |
 | `hosted-mac-cli.yml` | release | Rust | Native Apple Silicon CLI archive and SHA-256, not notarization or publication |
 | `rust-docs.yml` | fast | Rust | Workspace rustdoc with warnings denied |
 | `rust-msrv.yml` | fast | Rust | Explicit minimum Rust validation |
 | `rust-security.yml` | fast | Rust | cargo-deny policy |
-| `stale.yml` | fast | Automation | Consistent stale lifecycle |
-| `synthetic-check.yml` | capability | Operations | Residential-egress synthetic |
-| `system-integration.yml` | capability | Operations | Privileged system/capability integration |
+| `stale.yml` | fast | Automation | Mark and close stale issues and pull requests the same way everywhere |
+| `synthetic-check.yml` | capability | Operations | Live check from a home internet connection |
+| `system-integration.yml` | capability | Operations | Tests that need high privileges or special hardware |
 | `unraid-plugin-ci.yml` | release | Unraid | Hosted package, exact validation, checksums, and retention |
 | `unraid-plugin-release.yml` | release | Unraid | Publish exact validated plugin bytes |
 | `unraid-plugin-validate.yml` | fast | Unraid | Static plugin, manifest, and script contracts |
 
-Internal workflows:
+Workflows that only this repo uses:
 
-- `validate-library.yml` keeps the control plane repairable on hosted Linux;
-- `manage-release.yml` owns this repository's Release Please event;
+- `validate-library.yml` checks this repo on GitHub's own Linux machines, so it can be fixed even when our runners are down;
+- `manage-release.yml` runs Release Please for this repo;
 - `publish-ci-images.yml` publishes images only from a GitHub release;
-- `hosted-kache-canary.yml` seeds MinIO on one hosted runner and requires
-  remote cache reuse on a second fresh runner after a protected main push.
-  Kache 2.6.1 treats manual and scheduled GitHub runs as read-only; manual
-  dispatch therefore checks compilation without shared credentials.
+- `hosted-kache-canary.yml` fills the MinIO cache from one hosted runner after a push to the protected main branch.
+  A second, fresh runner must then find the code in that cache.
+  Kache 2.6.1 only reads the cache in manual and scheduled runs, so a manual
+  run checks that the code compiles, without the shared keys;
+- `runner-farm-acceptance.yml` proves that one chosen machine of ours can run a real GitHub Actions job.
 
 ## Profiles
 
-Profiles in `catalog.json` are curated sets, not workflow composition engines.
-The caller chooses the subset the product needs. For example, a Rust MCP server
-usually combines Rust fast CI/security/docs, CodeQL, hosted Rust release, npm
-launcher publication, MCP conformance, MCP Registry publication, and GitHub
-release assets.
+A profile in `catalog.json` is a list of workflows that suit one kind of project. Nothing runs by itself.
+Pick the ones your product needs. A Rust MCP server, for example,
+usually uses the fast Rust checks, Rust security and docs, CodeQL, the hosted Rust release, the npm
+launcher, the MCP conformance tests, the MCP Registry and GitHub
+release files.

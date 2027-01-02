@@ -1,75 +1,75 @@
 ---
 title: Security model
 created: 2026-07-30
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
 # Security model
 
-## Trust boundaries
+## Who trusts whom
 
-Reusable workflows run with the caller repository's event context, token, and
-secrets. Publishing this repository makes the implementation callable; it does
-not grant this repository access to caller secrets.
+A reusable workflow runs with the event, token and
+secrets of the repo that calls it. Anyone can call the workflows here because the repo is public. That doesn't
+give this repo access to anyone's secrets.
 
-Callers pin a full commit SHA. A mutable branch or tag would let a later change
-alter privileged behavior without a caller review.
+Callers pin a full commit SHA. With a branch or a tag that moves, a later change here
+could do things with the caller's permissions that nobody there has reviewed.
 
-## Self-hosted execution
+## Our own runners
 
-Self-hosted runners may expose persistent disks, network access, cache mounts,
-Docker, or privileged host capabilities. Pool labels are scheduling metadata,
-not authorization.
+A job on a self-hosted runner may reach disks that outlive the job, the network, caches,
+Docker or high privileges on the host. Pool labels only decide where a job runs,
+not who may run it.
 
-Required controls:
+These are required:
 
-- runner groups restricted to approved repositories;
-- outside-collaborator approval and fork restrictions;
+- runner groups limited to approved repos;
+- approval for outside collaborators, and limits for forks;
 - no checkout of untrusted pull-request code in `pull_request_target`;
-- no host Docker socket unless the repository is explicitly trusted;
-- least-privilege `GITHUB_TOKEN`;
-- immutable external action SHAs;
-- ephemeral runners where practical.
+- no host Docker socket unless the repo is explicitly trusted;
+- a `GITHUB_TOKEN` with the fewest permissions that work;
+- actions from other projects pinned to a full SHA;
+- runners that are thrown away after a job, where practical.
 
-The owner-only hosted authorization gate requested for all farm jobs remains a
-planned hard requirement. It must be a hosted job that every self-hosted job
-structurally `needs`; a standalone workflow cannot block an unrelated job from
-being scheduled.
+A check that lets only the owner use our runners is planned as a hard requirement and not built yet.
+It must be a GitHub-hosted job that every job on our runners lists under `needs`.
+A separate workflow can't stop a job in another workflow from
+starting.
 
 ## Command inputs
 
-Reusable commands are repository configuration. They are copied into an
-environment variable and invoked through `bash -euo pipefail -c`. Event data,
-issue text, branch names, tags, and dispatch text must never be interpolated
+The commands you pass are settings of your repo. They are copied into an
+environment variable and run with `bash -euo pipefail -c`. Event data,
+issue text, branch names, tags and dispatch text must never be put
 directly into a shell program.
 
-## Publication
+## Publishing
 
-Publication runs on clean GitHub-hosted runners and uses protected environments.
-Prefer OIDC trusted publishing for npm and PyPI. DingleBear MCP Registry
-publication uses DNS ownership for the `ai.dinglebear/*` namespace.
+Publishing runs on clean GitHub-hosted runners and uses protected environments.
+Prefer OIDC trusted publishing for npm and PyPI.
 
-DingleBear MCP Registry callers use DNS ownership with the repository secret
-`MCP_PRIVATE_KEY`. The reusable workflow requires the manifest namespace
-`ai.dinglebear`, DNS proof `dinglebear.ai`, and a `dinglebear-ai` repository URL
-before the private key is read. Runtime service domains such as `tootie.tv` are
-never valid publisher identities.
+To publish to the MCP Registry under `ai.dinglebear/*`, we prove that we own the domain through DNS,
+with the repository secret
+`MCP_PRIVATE_KEY`. Before the workflow reads the key, the manifest must use the namespace
+`ai.dinglebear`, the DNS proof `dinglebear.ai` and a `dinglebear-ai` repository URL.
+Domains that only run services, such as `tootie.tv`, must
+never be used as the publisher.
 
-The release graph validates one artifact or digest and promotes those exact
-bytes. Rebuilding independently at each publication step is forbidden.
+A release checks one artifact or digest and publishes exactly
+that. Building it again for each place you publish to is forbidden.
 
 ## Container supply chain
 
-- exact amd64 base manifests;
+- base images pinned to an exact amd64 digest;
 - Linux amd64 build platform only;
-- exact-digest vulnerability scan;
-- SBOM and provenance from BuildKit;
-- digest-pinned consumption in protected jobs;
-- no project dependency snapshots baked into shared images.
+- a security scan of the exact digest;
+- a list of what is inside (SBOM) and proof of origin (provenance) from BuildKit;
+- images pinned by digest in jobs that protect a branch;
+- no packages of single projects in the shared images.
 
 ## Secrets
 
-Bootstrap files contain names and contracts, never values. The bootstrap script
-does not read local secret stores or upload repository secrets. Do not add
-`.env`, cloud credentials, package tokens, private keys, or runner registration
+The setup files contain names of secrets, never their values. The setup script
+doesn't read secrets on your machine or upload any. Don't add
+`.env`, cloud keys, package tokens, private keys, or runner registration
 tokens to this public repository.
