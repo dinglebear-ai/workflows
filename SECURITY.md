@@ -1,19 +1,16 @@
 # Security policy
 
-Report workflow-library vulnerabilities privately through GitHub Security
-Advisories for `dinglebear-ai/workflows`.
+Found a security problem in these workflows? Tell us privately through GitHub Security Advisories for `dinglebear-ai/workflows`.
 
-High-impact findings include:
+These matter most:
 
-- a path that exposes secrets to fork or untrusted pull-request code;
-- event/input expression injection into shell;
-- a self-hosted release or untrusted job;
-- a mutable external action or container reference;
-- an unexpected permission elevation;
-- publication that does not verify immutable release identity;
-- publication of bytes other than those tested;
-- bypass of the x86_64-only architecture contract.
+- a way for a fork or an untrusted pull request to read secrets
+- event or input text that ends up in a shell command
+- a release job or an untrusted job on our own runners
+- an action or container that isn't pinned
+- permissions that are higher than they should be
+- publishing without checking which release it is
+- publishing something other than what was tested
+- a way around the x86_64-only rule
 
-Do not open a public issue containing a working secret-exfiltration or
-publication-bypass proof.
-
+Please don't open a public issue with a working way to steal secrets or get around the publishing checks.

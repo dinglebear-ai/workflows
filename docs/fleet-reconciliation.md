@@ -1,25 +1,26 @@
 ---
-title: Fleet workflow reconciliation
+title: Which repo uses what
 created: 2026-07-30
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# Fleet workflow reconciliation
+# Which repo uses what
 
 ## Scope and result
 
-The 2026-07-30 live checkout contains 117 workflow files across 22 repositories
-outside `dinglebear-ai/workflows`. This library now provides 44 reusable
-mechanical workflows covering every repeated family found in that census.
+On 2026-07-30 we counted 117 workflow files in 22 repos
+outside `dinglebear-ai/workflows`. The library had 44 reusable
+workflows that day, enough for every kind that repeated. [`catalog.json`](../catalog.json) has the
+list as it is now.
 
-This is not a promise to replace 117 files with 117 remote files. GitHub callers
-must still own triggers, path classification, product-specific job graphs,
-authorization conditions, and stable aggregate gates. The table records both
-the reusable destination and the intentionally local boundary.
+This doesn't mean that 117 files become 117 files here. Each repo still
+decides when its workflows run, which paths matter, how its own jobs depend on each other,
+who may start them, and which one job sums up all checks. The table shows what
+moves to this library and what stays in the repo on purpose.
 
-## Repository mapping
+## What each repo uses
 
-| Repository | Existing | Reusable destinations | Intentionally caller-owned |
+| Repo | Files | Moves to this library | Stays in the repo |
 |---|---:|---|---|
 | `aurora` | 4 | fast pnpm/Bun, Android release, container release, Release Please, synthetics | monorepo path classifier and web/Android gate |
 | `axon` | 12 | fast Rust/TypeScript, CodeQL, Android/container/platform release, hosted release command, Release Please, system integration | component release graph, Claude bot authorization, session-log automerge, live Qdrant/RAG topology; retire redundant auto-tag |
@@ -44,48 +45,47 @@ the reusable destination and the intentionally local boundary.
 | `jmagar/young-office` | 1 | fast Node and repository policy | application governance command; repository-scoped runner registration |
 | `zfs` | 1 | fast ops and system integration with `ci-cap-zfs` | privileged fixture setup and aggregate test summary |
 
-## Repository ownership and runner-scope exceptions
+## The exception: young-office
 
-`young-office` is intentionally owned by `jmagar`, not `dinglebear-ai`. Its
-self-hosted runners must be registered directly with
-`jmagar/young-office` and selected by repository workflow labels; they must not
-be registered with or exposed through the `dinglebear-ai` organization runner
-pool. The reusable workflows remain public cross-repository dependencies and do
-not imply organization ownership.
+`young-office` belongs to `jmagar` on purpose, not to `dinglebear-ai`. Its
+own runners must be registered directly with
+`jmagar/young-office` and picked by labels in that repo's workflows. They must not
+be registered with the `dinglebear-ai` organization or be reachable through its runner
+pool. The repo may still call the workflows here, because they are public. That doesn't make it
+part of the organization.
 
-## Repeated families added after the initial extraction
+## Added after the first round
 
-The first library pass omitted these generic shapes; they now have canonical
-definitions:
+The first version of the library didn't have these. Now it
+does:
 
 - Dependabot auto-merge;
 - pull-request labeler;
-- stale lifecycle;
-- upstream/schema drift monitor;
-- installer/release-asset contract;
-- repository/community policy;
+- closing stale issues and pull requests;
+- a check that another project or a schema hasn't changed;
+- a check that the installer and the release files match;
+- rules for the repo and its community files;
 - Rust documentation;
 - native Python wheels;
-- generic hosted product release command;
-- canonical CI image release.
+- a release command of your own on GitHub's machines;
+- the release of the CI images.
 
-## Shapes that should not become generic reusables
+## What stays out of the library
 
-- path classifiers and required aggregate gates;
-- arbitrary Claude/GitHub bot authorization;
-- component-specific Release Please fixups;
-- live-service topology and credentials;
-- upstream-fork release compatibility;
-- exact artifact graphs where filenames are a product API;
-- notification content and escalation policy.
+- sorting changes by path, and the required job that sums up all checks;
+- deciding what Claude or GitHub bots may do;
+- Release Please fixes for one component;
+- how live services are connected, and their keys;
+- releases that must stay compatible with the project a repo was forked from;
+- release files whose exact names other programs depend on;
+- what notifications say and who gets them.
 
-Those remain small caller workflows that invoke the shared mechanics. Turning
-them into a generic remote shell escape hatch would centralize risk without
-creating a stable contract.
+These stay small workflows in each repo that call the shared steps. One workflow
+here that runs any command would put all the risk in one place, and nobody could rely on what it does.
 
-## Migration implication
+## Moving a repo over
 
-The extraction is complete at the workflow-family level. Fleet migration is
-still separate work: each caller must be rewritten, pinned, reviewed, run
-against live pool labels, and protected before its old implementation is
+The library covers every kind of workflow that repeated. Moving the repos is
+separate work. Each caller must be rewritten, pinned, reviewed, run
+on the real runner pools and protected before its old workflow is
 deleted.

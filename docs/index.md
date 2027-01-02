@@ -1,32 +1,32 @@
 ---
 title: Documentation
 created: 2026-07-30
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
 # Documentation
 
-`dinglebear-ai/workflows` is both the canonical GitHub Actions library and the
-new-repository bootstrap kit for the fleet.
+This repo holds the GitHub Actions workflows that the Dinglebear repos share, and the script that sets up a
+new repo.
 
 ## Start here
 
-| Document | Purpose |
+| Page | What it tells you |
 |---|---|
-| [Architecture](architecture.md) | Caller/reusable boundaries and release graph |
-| [Workflow catalog](workflow-catalog.md) | Workflow families, selection, and calling conventions |
-| [Runner pools](runner-pools.md) | Pool and capability label contracts |
-| [Bootstrap](bootstrap.md) | One-line setup, installed files, profiles, and migration |
-| [CI images](containers.md) | Rust, Python, and TypeScript job containers |
-| [Incus images](incus-images.md) | Hosted image build, smoke, evidence, and publication contract |
-| [Unraid plugins](unraid-plugins.md) | Fast manifest validation and hosted package/release contract |
-| [Release recipes](release-recipes.md) | Release Please, artifacts, registries, and MCP ordering |
-| [Security](security.md) | Threat model, permissions, pinning, and self-hosted boundaries |
-| [Repository contract](repository-contract.md) | Metadata, toolchain, docs, config, and hygiene enforcement |
-| [Fleet reconciliation](fleet-reconciliation.md) | Mapping of all existing workflow families |
-| [Maintenance](maintenance.md) | Versioning, changes, caller upgrades, and rollback |
+| [Architecture](architecture.md) | What your repo does, what this library does, and how a release runs |
+| [Workflow catalog](workflow-catalog.md) | Every workflow, which one to pick, and how to call it |
+| [Runner pools](runner-pools.md) | Which label sends a job to which runner |
+| [Set up a repo](bootstrap.md) | The setup command, the files it adds, and what to do next |
+| [New repository setup](new-repository.md) | The same as a short checklist |
+| [CI images](containers.md) | Ready-made tools for Rust, Python and TypeScript jobs |
+| [Incus images](incus-images.md) | How to build, test and publish an Incus image |
+| [Unraid plugins](unraid-plugins.md) | How to check, package and release an Unraid plugin |
+| [Release recipes](release-recipes.md) | The release steps for each kind of project |
+| [Security](security.md) | Who may do what, and how the runners stay safe |
+| [Repository contract](repository-contract.md) | What every repo must have, and how it is checked |
+| [Which repo uses what](fleet-reconciliation.md) | How the workflows our repos had in July 2026 map to this library |
+| [Maintenance](maintenance.md) | How to change this library, update the repos that use it, and go back |
 
-Machine-readable workflow metadata lives in
-[`catalog.json`](../catalog.json). Complete new-repository caller workflows live
-in [`starters/`](../starters/), and non-CI repository files live in
+[`catalog.json`](../catalog.json) lists the workflows for scripts. The first workflows for a new repo are
+in [`starters/`](../starters/), and its other standard files are in
 [`bootstrap/`](../bootstrap/).
