@@ -456,6 +456,7 @@ class SecretScanTests(unittest.TestCase):
             "sha256sum --check --strict",
             "--redact=100",
             "--exit-code 1",
+            "commits scanned",
         ):
             self.assertIn(required, text)
         self.assertNotIn("continue-on-error", text)
