@@ -15,7 +15,8 @@
       "cargo-publish.yml",
       "github-release.yml",
       "rust-coverage.yml",
-      "hosted-mac-cli.yml"
+      "hosted-mac-cli.yml",
+      "toml-format.yml"
     ],
     "python": [
       "fleet-contract.yml",
@@ -80,7 +81,8 @@
       "repository-labeler.yml",
       "stale.yml",
       "dependabot-automerge.yml",
-      "drift-monitor.yml"
+      "drift-monitor.yml",
+      "secret-scan.yml"
     ]
   },
   "workflows": [
@@ -361,6 +363,12 @@
       "summary": "Run pinned cargo-deny policy."
     },
     {
+      "file": "secret-scan.yml",
+      "kind": "fast",
+      "category": "security",
+      "summary": "Scan the full Git history for secrets with a pinned gitleaks."
+    },
+    {
       "file": "stale.yml",
       "kind": "fast",
       "category": "automation",
@@ -377,6 +385,12 @@
       "kind": "capability",
       "category": "operations",
       "summary": "Run fail-closed privileged integration on a capability-labelled runner."
+    },
+    {
+      "file": "toml-format.yml",
+      "kind": "fast",
+      "category": "policy",
+      "summary": "Check TOML formatting with a pinned taplo."
     },
     {
       "file": "unraid-plugin-ci.yml",

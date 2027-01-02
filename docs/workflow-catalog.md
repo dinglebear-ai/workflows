@@ -50,6 +50,22 @@ toolchain and Kache are set up and before every Rust check. Pass an
 exact `uv-version` if that command uses uv. Leave it empty if you only use Rust, and no
 Python tools are installed.
 
+## Choosing the runner
+
+Fast workflows run on our own runners. Some repos use GitHub's runners for
+everything, for example `labby` and `cortex`. They can still call these
+workflows by naming the runner:
+
+```yaml
+    with:
+      runner-labels-json: '"ubuntu-24.04"'
+```
+
+`codeql.yml`, `dependabot-automerge.yml`, `fast-node.yml`, `release-please.yml`,
+`repository-labeler.yml`, `rust-security.yml`, `secret-scan.yml`, `stale.yml` and
+`toml-format.yml` accept it. The default is always one of our own pools, and
+`scripts/validate.py` checks that.
+
 ## Inventory
 
 | Workflow | Kind | Category | What it does |
@@ -96,9 +112,11 @@ Python tools are installed.
 | `rust-docs.yml` | fast | Rust | Workspace rustdoc with warnings denied |
 | `rust-msrv.yml` | fast | Rust | Explicit minimum Rust validation |
 | `rust-security.yml` | fast | Rust | cargo-deny policy |
+| `secret-scan.yml` | fast | Security | Look for leaked keys in the whole Git history, without the paid key that the gitleaks action needs |
 | `stale.yml` | fast | Automation | Mark and close stale issues and pull requests the same way everywhere |
 | `synthetic-check.yml` | capability | Operations | Live check from a home internet connection |
 | `system-integration.yml` | capability | Operations | Tests that need high privileges or special hardware |
+| `toml-format.yml` | fast | Policy | Check that TOML files are valid and tidy, after an optional check of your own |
 | `unraid-plugin-ci.yml` | release | Unraid | Hosted package, exact validation, checksums, and retention |
 | `unraid-plugin-release.yml` | release | Unraid | Publish exact validated plugin bytes |
 | `unraid-plugin-validate.yml` | fast | Unraid | Static plugin, manifest, and script contracts |

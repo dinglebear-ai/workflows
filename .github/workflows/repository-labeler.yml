@@ -3,6 +3,10 @@ name: Reusable pull-request labeler
 on:
   workflow_call:
     inputs:
+      runner-labels-json:
+        description: Runner labels as JSON. Repositories that stay off the private runners pass '"ubuntu-24.04"'.
+        type: string
+        default: '"ci-pool-ops"'
       configuration-path:
         type: string
         default: .github/labeler.yml
@@ -19,7 +23,7 @@ permissions:
 
 jobs:
   label:
-    runs-on: ci-pool-ops
+    runs-on: ${{ fromJSON(inputs.runner-labels-json) }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - uses: actions/labeler@b8dd2d9be0f68b860e7dae5dae7d772984eacd6d # v6

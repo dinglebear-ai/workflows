@@ -85,6 +85,17 @@ def validate() -> list[str]:
             if not isinstance(triggers, dict) or "workflow_call" not in triggers:
                 errors.append(f"{path.name}: reusable workflow lacks workflow_call")
 
+        if kind == "fast" and isinstance(triggers, dict):
+            call = triggers.get("workflow_call")
+            inputs = (call.get("inputs") if isinstance(call, dict) else None) or {}
+            runner_input = inputs.get("runner-labels-json")
+            if runner_input is not None and not re.fullmatch(
+                r'"ci-pool-[a-z-]+"', runner_input.get("default", "")
+            ):
+                errors.append(
+                    f"{path.name}: runner-labels-json must default to one private pool"
+                )
+
         jobs = data.get("jobs", {})
         if not isinstance(jobs, dict):
             errors.append(f"{path.name}: jobs must be a mapping")

@@ -9,6 +9,10 @@ on:
       runner-labels-json:
         type: string
         default: '"ci-pool-ops"'
+      setup-command:
+        description: Optional preparation before the analysis starts, such as building embedded assets.
+        type: string
+        default: ""
       build-mode:
         type: string
         default: none
@@ -35,7 +39,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@3b0bd1d116c0bde30213346b22d4f634d96a2fb0 # v3
+      - name: Project setup
+        if: inputs.setup-command != ''
+        env:
+          COMMAND: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$COMMAND"
+      - uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           languages: ${{ inputs.language }}
           build-mode: ${{ inputs.build-mode }}
@@ -47,7 +56,7 @@ jobs:
         run: |
           test -n "$COMMAND"
           bash -euo pipefail -c "$COMMAND"
-      - uses: github/codeql-action/analyze@3b0bd1d116c0bde30213346b22d4f634d96a2fb0 # v3
+      - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           category: /language:${{ inputs.language }}
 

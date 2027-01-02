@@ -3,6 +3,10 @@ name: Reusable fast Rust security
 on:
   workflow_call:
     inputs:
+      runner-labels-json:
+        description: Runner labels as JSON. Repositories that stay off the private runners pass '"ubuntu-24.04"'.
+        type: string
+        default: '"ci-pool-rust"'
       toolchain:
         type: string
         default: "1.99.1"
@@ -12,6 +16,10 @@ on:
       cargo-deny-version:
         type: string
         default: "0.20.2"
+      tool:
+        description: Exact tool to install in place of cargo-deny, such as cargo-audit@0.22.2.
+        type: string
+        default: ""
       command:
         type: string
         default: cargo deny check
@@ -24,7 +32,7 @@ permissions:
 
 jobs:
   deny:
-    runs-on: ci-pool-rust
+    runs-on: ${{ fromJSON(inputs.runner-labels-json) }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     defaults:
       run:
@@ -38,8 +46,13 @@ jobs:
         with:
           toolchain: ${{ inputs.toolchain }}
       - uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        if: inputs.tool == ''
         with:
           tool: cargo-deny@${{ inputs.cargo-deny-version }}
+      - uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        if: inputs.tool != ''
+        with:
+          tool: ${{ inputs.tool }}
       - env:
           COMMAND: ${{ inputs.command }}
         run: bash -euo pipefail -c "$COMMAND"

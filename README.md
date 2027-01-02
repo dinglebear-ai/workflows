@@ -52,7 +52,7 @@ Your job must grant every permission that the workflow needs, because GitHub nev
 
 ## What's in it
 
-There are 48 workflows you can call, and 5 that only this repo uses. [`catalog.json`](catalog.json) lists them all for scripts, and the [workflow catalog](docs/workflow-catalog.md) explains each one.
+There are 50 workflows you can call, and 5 that only this repo uses. [`catalog.json`](catalog.json) lists them all for scripts, and the [workflow catalog](docs/workflow-catalog.md) explains each one.
 
 ### Fast checks
 
@@ -65,7 +65,8 @@ These run on pull requests.
 - **CodeQL:** one language and one runner pool per call.
 - **Shell:** actionlint, ShellCheck, `bash -n` and your own rule checks.
 - **Plugins:** marketplace checks, and Claude and Codex plugin packaging.
-- **Repo care:** repo rules, labels, stale issues, Dependabot, installer checks, Rust docs, and a check that something outside the repo hasn't changed.
+- **Secrets:** a scan of the whole Git history for leaked keys.
+- **Repo care:** repo rules, TOML files, labels, stale issues, Dependabot, installer checks, Rust docs, and a check that something outside the repo hasn't changed.
 - **Live checks:** a small test from a home internet connection.
 
 ### Builds and releases on GitHub's machines
@@ -104,7 +105,7 @@ MCP is the standard that gives AI apps new tools.
 
 ## Rules that always hold
 
-- Fast Linux checks run on our own runners, with exactly one `ci-pool-*` label.
+- Fast Linux checks run on our own runners, with exactly one `ci-pool-*` label, unless your repo asks for [GitHub's runners](docs/workflow-catalog.md#choosing-the-runner).
 - Heavy release work runs only from a verified release, and only on GitHub's machines.
 - Builds are for x86_64. The one exception is `hosted-mac-cli.yml`, for Macs with Apple silicon. A repo that ships ARM files must say so with `allow-arm64`.
 - Full checks may move to a better moment, but nobody drops them to save time.
