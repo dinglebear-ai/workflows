@@ -61,9 +61,9 @@ workflows by naming the runner:
       runner-labels-json: '"ubuntu-24.04"'
 ```
 
-`codeql.yml`, `dependabot-automerge.yml`, `fast-node.yml`, `release-please.yml`,
-`repository-labeler.yml`, `rust-security.yml`, `secret-scan.yml`, `stale.yml` and
-`toml-format.yml` accept it. The default is always one of our own pools, and
+`codeql.yml`, `dependabot-automerge.yml`, `fast-node.yml`, `python-security.yml`,
+`release-please.yml`, `repository-labeler.yml`, `rust-security.yml`, `secret-scan.yml`,
+`stale.yml` and `toml-format.yml` accept it. The default is always one of our own pools, and
 `scripts/validate.py` checks that.
 
 ## Inventory
