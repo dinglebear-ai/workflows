@@ -18,8 +18,9 @@ on:
         type: string
         default: ""
       command:
+        description: taplo check finds invalid TOML only. taplo fmt --check finds the layout.
         type: string
-        default: taplo check
+        default: taplo check && taplo fmt --check
       timeout-minutes:
         type: number
         default: 10
