@@ -87,7 +87,9 @@ jobs:
             | tee "$RUNNER_TEMP/kache-seed-sync.log"
           # The daemon may already have uploaded the entry while compiling.
           # The fresh verify runner must still download it and record a cache hit.
-          grep -Eq 'Uploaded:[[:space:]]+1/1|Listing remote keys\.\.\.[[:space:]]+1 keys' \
+          # Kache then lists "1 key" (older versions: "1 keys"), on the line that
+          # starts with "Listing remote keys" or after a log message below it.
+          grep -Eq 'Uploaded:[[:space:]]+1/1|(^|\.\.\.)[[:space:]]*1 keys?[[:space:]]*$' \
             "$RUNNER_TEMP/kache-seed-sync.log"
       - name: Record seed evidence
         run: |

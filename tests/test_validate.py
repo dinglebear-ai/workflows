@@ -205,6 +205,28 @@ class WorkflowLibraryTests(unittest.TestCase):
         self.assertTrue(any("Downloaded:" in step.get("run", "") for step in verify))
         self.assertTrue(any(".misses == 0" in step.get("run", "") for step in verify))
 
+    def test_canary_recognizes_one_uploaded_key(self) -> None:
+        workflow = yaml.load(
+            (ROOT / ".github/workflows/hosted-kache-canary.yml").read_text(),
+            Loader=yaml.BaseLoader,
+        )
+        steps = workflow["jobs"]["seed"]["steps"]
+        upload = next(step for step in steps if step.get("name") == "Drain seed transfers and upload the canary workspace")
+        pattern = upload["run"].split("grep -Eq '", 1)[1].split("'", 1)[0]
+        listing = "Listing remote keys for 1 crate...INFO loaded S3 credentials\n"
+        cases = {
+            listing + " 1 key\nNothing to sync.\n": 0,
+            "Listing remote keys... 1 keys\n": 0,
+            "Uploaded: 1/1\n": 0,
+            listing + " 0 keys\n": 1,
+            listing + " 11 keys\n": 1,
+            listing + "error: listing remote keys: PermissionDenied\n": 1,
+        }
+        for log, expected in cases.items():
+            with self.subTest(log=log):
+                result = subprocess.run(["grep", "-Eq", pattern], input=log, text=True, check=False)
+                self.assertEqual(result.returncode, expected)
+
     def test_platform_release_cache_stays_credentialless(self) -> None:
         workflow = yaml.load(
             (ROOT / ".github/workflows/hosted-rust-platform-release.yml").read_text(),
