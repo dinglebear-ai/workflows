@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/dinglebear-ai/workflows/compare/v1.1.0...v1.2.0) (2027-01-02)
+
+
+### Features
+
+* let callers choose the runner of the Python security check ([#64](https://github.com/dinglebear-ai/workflows/issues/64)) ([84f5bf2](https://github.com/dinglebear-ai/workflows/commit/84f5bf2c80702c427df6a66e5d42cab46c30ba81))
+* let callers choose the runner, and add a TOML check and a secret scan ([#63](https://github.com/dinglebear-ai/workflows/issues/63)) ([6671208](https://github.com/dinglebear-ai/workflows/commit/6671208769f8bfeccb76f17b8adf23ce21a92e54))
+
 ## 1.1.0 (2027-01-01)
 
 ### Added
