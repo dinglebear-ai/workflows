@@ -55,6 +55,11 @@ jobs:
   rust:
     runs-on: ci-pool-rust
     timeout-minutes: ${{ inputs.timeout-minutes }}
+    # A caller's own env does not reach a called workflow.
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+      RUST_BACKTRACE: "1"
     defaults:
       run:
         shell: bash
