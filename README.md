@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/brand/banner.png" width="880" alt="workflows"></p>
+
 # dinglebear-ai/workflows
 
 Canonical GitHub Actions workflows for the dinglebear-ai fleet and new
