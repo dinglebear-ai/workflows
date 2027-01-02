@@ -3,15 +3,30 @@ name: Reusable Dependabot auto-merge
 on:
   workflow_call:
     inputs:
+      runner-labels-json:
+        description: Runner labels as JSON. Repositories that stay off the private runners pass '"ubuntu-24.04"'.
+        type: string
+        default: '"ci-pool-ops"'
       allowed-update-types:
         type: string
         default: "version-update:semver-patch,version-update:semver-minor"
       merge-method:
         type: string
         default: squash
+      approve:
+        description: Approve the update as well. Turn off where no review is required.
+        type: boolean
+        default: true
+      require-merge-token:
+        description: Fail unless MERGE_TOKEN is set. Merges made with the default token start no workflows on main.
+        type: boolean
+        default: false
       timeout-minutes:
         type: number
         default: 5
+    secrets:
+      MERGE_TOKEN:
+        required: false
 
 permissions:
   contents: write
@@ -19,17 +34,22 @@ permissions:
 
 jobs:
   dependabot-automerge:
-    if: github.actor == 'dependabot[bot]'
-    runs-on: ci-pool-ops
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ fromJSON(inputs.runner-labels-json) }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - name: Read Dependabot metadata
         id: metadata
-        uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: ${{ github.token }}
       - name: Approve and enable auto-merge
         env:
+          APPROVE: ${{ inputs.approve }}
+          MERGE_TOKEN: ${{ secrets.MERGE_TOKEN }}
+          REQUIRE_MERGE_TOKEN: ${{ inputs.require-merge-token }}
           ALLOWED_UPDATE_TYPES: ${{ inputs.allowed-update-types }}
           GH_TOKEN: ${{ github.token }}
           MERGE_METHOD: ${{ inputs.merge-method }}
@@ -45,5 +65,12 @@ jobs:
             merge|rebase|squash) ;;
             *) printf 'invalid merge method: %s\n' "$MERGE_METHOD" >&2; exit 2 ;;
           esac
-          gh pr review --approve "$PR_URL"
+          if [[ -z "$MERGE_TOKEN" && "$REQUIRE_MERGE_TOKEN" == "true" ]]; then
+            echo "::error::MERGE_TOKEN is required but not set"
+            exit 1
+          fi
+          if [[ "$APPROVE" == "true" ]]; then
+            gh pr review --approve "$PR_URL"
+          fi
+          if [[ -n "$MERGE_TOKEN" ]]; then export GH_TOKEN="$MERGE_TOKEN"; fi
           gh pr merge --auto "--$MERGE_METHOD" "$PR_URL"

@@ -6,7 +6,9 @@ moving workflow tags.
 
 ## Invariants
 
-- Fast Linux validation: self-hosted with exactly one `ci-pool-*` label.
+- Fast Linux validation: self-hosted with exactly one `ci-pool-*` label by
+  default. A repository that stays off the private runners passes
+  `runner-labels-json`, where the workflow offers it.
 - Heavy release work: release-only and GitHub-hosted.
 - ARM64/AArch64 workflow and repository contracts require the reusable
   workflows' explicit `allow-arm64` opt-in; callers remain x86_64/amd64-only

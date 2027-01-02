@@ -46,6 +46,22 @@ toolchain and Kache setup but before every Rust validation command. Pass an
 exact `uv-version` when that setup command invokes uv; an empty value keeps
 pure-Rust callers free of Python tooling.
 
+## Choosing the runner
+
+Fast workflows run on the private runners. Some repositories use GitHub's
+runners for everything, for example `labby` and `cortex`. They can still call
+these workflows by naming the runner:
+
+```yaml
+    with:
+      runner-labels-json: '"ubuntu-24.04"'
+```
+
+`codeql.yml`, `dependabot-automerge.yml`, `fast-node.yml`, `release-please.yml`,
+`repository-labeler.yml`, `rust-security.yml`, `secret-scan.yml`, `stale.yml` and
+`toml-format.yml` accept it. The default is always one private pool, and
+`scripts/validate.py` checks that.
+
 ## Inventory
 
 | Workflow | Kind | Category | Purpose |
@@ -91,9 +107,11 @@ pure-Rust callers free of Python tooling.
 | `rust-docs.yml` | fast | Rust | Workspace rustdoc with warnings denied |
 | `rust-msrv.yml` | fast | Rust | Explicit minimum Rust validation |
 | `rust-security.yml` | fast | Rust | cargo-deny policy |
+| `secret-scan.yml` | fast | Security | Pinned gitleaks over the full Git history, without the paid key that its GitHub Action needs |
 | `stale.yml` | fast | Automation | Consistent stale lifecycle |
 | `synthetic-check.yml` | capability | Operations | Residential-egress synthetic |
 | `system-integration.yml` | capability | Operations | Privileged system/capability integration |
+| `toml-format.yml` | fast | Policy | Pinned taplo format check, with an optional repository check before it |
 | `unraid-plugin-ci.yml` | release | Unraid | Hosted package, exact validation, checksums, and retention |
 | `unraid-plugin-release.yml` | release | Unraid | Publish exact validated plugin bytes |
 | `unraid-plugin-validate.yml` | fast | Unraid | Static plugin, manifest, and script contracts |

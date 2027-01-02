@@ -37,6 +37,10 @@ runs-on: ci-pool-rust
 runs-on: ci-pool-system
 ```
 
+A repository that runs everything on GitHub's runners passes
+`runner-labels-json` to the fast workflows that accept it. See
+[Choosing the runner](workflow-catalog.md#choosing-the-runner).
+
 Heavy release jobs never use these pools. They run on GitHub-hosted x86_64
 Linux, Windows, or macOS runners after a verified release identity exists.
 

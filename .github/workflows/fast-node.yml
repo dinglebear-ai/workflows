@@ -3,6 +3,10 @@ name: Reusable fast Node CI
 on:
   workflow_call:
     inputs:
+      runner-labels-json:
+        description: Runner labels as JSON. Repositories that stay off the private runners pass '"ubuntu-24.04"'.
+        type: string
+        default: '"ci-pool-typescript"'
       node-version:
         type: string
         default: "22"
@@ -49,7 +53,7 @@ permissions:
 
 jobs:
   node:
-    runs-on: ci-pool-typescript
+    runs-on: ${{ fromJSON(inputs.runner-labels-json) }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     defaults:
       run:

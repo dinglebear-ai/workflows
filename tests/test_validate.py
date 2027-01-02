@@ -328,9 +328,6 @@ class WorkflowLibraryTests(unittest.TestCase):
                 self.assertTrue((target / "GEMINI.md").is_symlink())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class McpRegistryWorkflowTests(unittest.TestCase):
     def test_mcp_registry_workflow_is_canonical_and_idempotent(self) -> None:
         path = ROOT / ".github/workflows/mcp-registry-publish.yml"
@@ -366,3 +363,103 @@ class McpRegistryWorkflowTests(unittest.TestCase):
         self.assertIn("@WORKFLOW_LIBRARY_SHA", publish["uses"])
         self.assertNotIn("auth-method", publish["with"])
         self.assertEqual(publish["with"]["manifest-path"], "server.json")
+
+
+class RunnerChoiceTests(unittest.TestCase):
+    def workflow(self, name: str) -> dict:
+        return yaml.load(
+            (ROOT / ".github/workflows" / name).read_text(), Loader=yaml.BaseLoader
+        )
+
+    def test_runner_choice_defaults_to_the_private_pool(self) -> None:
+        import sys
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import validate
+
+        with tempfile.TemporaryDirectory() as temp:
+            workflows = pathlib.Path(temp)
+            for path in (ROOT / ".github/workflows").glob("*.yml"):
+                (workflows / path.name).write_text(path.read_text())
+            original = validate.WORKFLOWS
+            validate.WORKFLOWS = workflows
+            try:
+                self.assertEqual(validate.validate(), [])
+                target = workflows / "toml-format.yml"
+                target.write_text(
+                    target.read_text().replace("'\"ci-pool-ops\"'", "'\"ubuntu-24.04\"'")
+                )
+                self.assertIn(
+                    "toml-format.yml: runner-labels-json must default to one private pool",
+                    validate.validate(),
+                )
+            finally:
+                validate.WORKFLOWS = original
+
+    def test_every_declared_runner_choice_is_used(self) -> None:
+        for path in (ROOT / ".github/workflows").glob("*.yml"):
+            text = path.read_text()
+            if "\n      runner-labels-json:" in text:
+                with self.subTest(workflow=path.name):
+                    self.assertIn("fromJSON(inputs.runner-labels-json)", text)
+
+
+class DependabotMergeTests(unittest.TestCase):
+    """Runs the merge step with a stand-in for the GitHub command."""
+
+    def merge(self, **env: str) -> tuple[int, list[str]]:
+        workflow = yaml.load(
+            (ROOT / ".github/workflows/dependabot-automerge.yml").read_text(),
+            Loader=yaml.BaseLoader,
+        )
+        script = workflow["jobs"]["dependabot-automerge"]["steps"][-1]["run"]
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            gh = root / "gh"
+            gh.write_text(f'#!/bin/bash\necho "$GH_TOKEN $*" >> "{root}/calls"\n')
+            gh.chmod(0o755)
+            result = subprocess.run(
+                ["bash", "-c", script],
+                env={
+                    "PATH": f"{root}:/usr/bin:/bin",
+                    "ALLOWED_UPDATE_TYPES": "version-update:semver-patch",
+                    "UPDATE_TYPE": "version-update:semver-patch",
+                    "MERGE_METHOD": "squash",
+                    "PR_URL": "PR",
+                    "GH_TOKEN": "default",
+                    "MERGE_TOKEN": "",
+                    "APPROVE": "true",
+                    "REQUIRE_MERGE_TOKEN": "false",
+                    **env,
+                },
+                capture_output=True,
+            )
+            calls = root / "calls"
+            return result.returncode, calls.read_text().splitlines() if calls.exists() else []
+
+    def test_approval_and_token_choices(self) -> None:
+        review, merge = "pr review --approve PR", "pr merge --auto --squash PR"
+        self.assertEqual(self.merge(), (0, [f"default {review}", f"default {merge}"]))
+        self.assertEqual(self.merge(APPROVE="false"), (0, [f"default {merge}"]))
+        self.assertEqual(
+            self.merge(MERGE_TOKEN="own"), (0, [f"default {review}", f"own {merge}"])
+        )
+        self.assertEqual(self.merge(REQUIRE_MERGE_TOKEN="true"), (1, []))
+        self.assertEqual(self.merge(UPDATE_TYPE="version-update:semver-major"), (0, []))
+
+
+class SecretScanTests(unittest.TestCase):
+    def test_scan_reads_the_whole_history_with_a_checked_program(self) -> None:
+        text = (ROOT / ".github/workflows/secret-scan.yml").read_text()
+        for required in (
+            "fetch-depth: 0",
+            "sha256sum --check --strict",
+            "--redact=100",
+            "--exit-code 1",
+        ):
+            self.assertIn(required, text)
+        self.assertNotIn("continue-on-error", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

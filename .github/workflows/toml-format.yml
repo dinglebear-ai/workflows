@@ -1,0 +1,53 @@
+name: Reusable TOML format check
+
+on:
+  workflow_call:
+    inputs:
+      runner-labels-json:
+        description: Runner labels as JSON. Repositories that stay off the private runners pass '"ubuntu-24.04"'.
+        type: string
+        default: '"ci-pool-ops"'
+      working-directory:
+        type: string
+        default: "."
+      taplo-version:
+        type: string
+        default: "0.10.0"
+      setup-command:
+        description: Optional repository check before the format check, such as version agreement.
+        type: string
+        default: ""
+      command:
+        type: string
+        default: taplo check
+      timeout-minutes:
+        type: number
+        default: 10
+
+permissions:
+  contents: read
+
+jobs:
+  toml:
+    runs-on: ${{ fromJSON(inputs.runner-labels-json) }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        with:
+          tool: taplo@${{ inputs.taplo-version }}
+      - name: Repository check
+        if: inputs.setup-command != ''
+        env:
+          COMMAND: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$COMMAND"
+      - name: TOML format
+        env:
+          COMMAND: ${{ inputs.command }}
+        run: bash -euo pipefail -c "$COMMAND"

@@ -17,6 +17,10 @@ on:
         description: Optional pinned uv version for mixed Rust and Python repositories.
         type: string
         default: ""
+      tools:
+        description: Optional exact tools for the commands, such as nextest@0.9.100.
+        type: string
+        default: ""
       fmt-command:
         type: string
         default: cargo fmt --all -- --check
@@ -74,6 +78,10 @@ jobs:
         with:
           version: ${{ inputs.uv-version }}
           enable-cache: true
+      - uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        if: inputs.tools != ''
+        with:
+          tool: ${{ inputs.tools }}
       - name: Project setup
         if: inputs.setup-command != ''
         env:
@@ -84,6 +92,7 @@ jobs:
           COMMAND: ${{ inputs.fmt-command }}
         run: bash -euo pipefail -c "$COMMAND"
       - name: Check
+        if: inputs.check-command != ''
         env:
           COMMAND: ${{ inputs.check-command }}
         run: bash -euo pipefail -c "$COMMAND"

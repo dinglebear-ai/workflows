@@ -71,7 +71,7 @@ the called workflow needs, especially `id-token: write`, `packages: write`,
 ## Workflow catalog
 
 [`catalog.json`](catalog.json) is the machine-readable inventory and profile
-map. The library currently contains 44 reusable workflows plus three internal
+map. The library currently contains 50 reusable workflows plus 5 internal
 control-plane workflows.
 
 ### Fast CI
